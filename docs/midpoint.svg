@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 380" width="560" height="380" font-family="Noto Sans, DejaVu Sans, sans-serif" font-size="14">
+  <rect width="560" height="380" fill="#ffffff"/>
+
+  <text x="280" y="34" text-anchor="middle" fill="#475569">The two rays almost meet, but miss each other a little.</text>
+  <text x="280" y="54" text-anchor="middle" fill="#475569">We take the middle of the shortest gap (dashed line).</text>
+
+  <!-- rays -->
+  <line x1="90" y1="320" x2="280" y2="160" stroke="#2563eb" stroke-width="3"/>
+  <line x1="470" y1="320" x2="280" y2="100" stroke="#e8590c" stroke-width="3"/>
+
+  <!-- gap between the closest points -->
+  <line x1="280" y1="160" x2="280" y2="100" stroke="#555" stroke-width="2" stroke-dasharray="5 4"/>
+
+  <!-- closest points and midpoint -->
+  <circle cx="280" cy="160" r="6" fill="#2563eb"/>
+  <circle cx="280" cy="100" r="6" fill="#e8590c"/>
+  <circle cx="280" cy="130" r="9" fill="#7c3aed" stroke="#fff" stroke-width="2"/>
+
+  <!-- cameras -->
+  <rect x="68" y="320" width="44" height="28" rx="5" fill="#2563eb"/>
+  <circle cx="90" cy="320" r="7" fill="#fff" stroke="#2563eb" stroke-width="3"/>
+  <rect x="448" y="320" width="44" height="28" rx="5" fill="#e8590c"/>
+  <circle cx="470" cy="320" r="7" fill="#fff" stroke="#e8590c" stroke-width="3"/>
+
+  <!-- labels -->
+  <text x="90" y="370" text-anchor="middle" fill="#1e293b" font-weight="600">camera 1 at (0,0,0)</text>
+  <text x="470" y="370" text-anchor="middle" fill="#1e293b" font-weight="600">camera 2 at center2</text>
+  <text x="168" y="236" text-anchor="middle" fill="#2563eb" font-weight="600" transform="rotate(-40 168 236)">ray1</text>
+  <text x="394" y="206" text-anchor="middle" fill="#e8590c" font-weight="600" transform="rotate(49 394 206)">ray2</text>
+  <text x="301" y="192" text-anchor="middle" fill="#2563eb" font-weight="600">closest1</text>
+  <text x="280" y="86" text-anchor="middle" fill="#e8590c" font-weight="600">closest2</text>
+  <text x="264" y="135" text-anchor="end" fill="#7c3aed" font-weight="700">3D point (middle)</text>
+</svg>

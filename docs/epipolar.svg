@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 260" width="600" height="260" font-family="Noto Sans, DejaVu Sans, sans-serif" font-size="14">
+  <rect width="600" height="260" fill="#ffffff"/>
+
+  <!-- image 1 -->
+  <rect x="20" y="40" width="240" height="170" rx="8" fill="#f1f5f9" stroke="#94a3b8" stroke-width="2"/>
+  <text x="140" y="30" text-anchor="middle" fill="#1e293b" font-weight="600">image 1</text>
+  <circle cx="120" cy="120" r="7" fill="#2563eb"/>
+  <text x="132" y="116" fill="#2563eb" font-weight="600">pixel x₁</text>
+
+  <!-- image 2 -->
+  <rect x="340" y="40" width="240" height="170" rx="8" fill="#f1f5f9" stroke="#94a3b8" stroke-width="2"/>
+  <text x="460" y="30" text-anchor="middle" fill="#1e293b" font-weight="600">image 2</text>
+  <line x1="340" y1="170" x2="580" y2="85" stroke="#16a34a" stroke-width="3"/>
+  <circle cx="470" cy="124" r="7" fill="#dc2626"/>
+  <text x="478" y="150" fill="#dc2626" font-weight="600">real match x₂</text>
+  <text x="352" y="196" fill="#16a34a" font-weight="600">epipolar line = F · x₁</text>
+
+  <!-- arrow -->
+  <line x1="262" y1="125" x2="328" y2="125" stroke="#7c3aed" stroke-width="3"/>
+  <polygon points="336,125 324,118 324,132" fill="#7c3aed"/>
+  <text x="299" y="114" text-anchor="middle" fill="#7c3aed" font-weight="700">F</text>
+
+  <text x="300" y="245" text-anchor="middle" fill="#475569">F turns a pixel in image 1 into a line in image 2. The real match must lie on that line.</text>
+</svg>
