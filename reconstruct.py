@@ -86,7 +86,8 @@ for i in range(len(paths) - 1):
 
     # 3. Fundamental matrix. RANSAC also tells which matches are wrong.
     F, mask = cv2.findFundamentalMat(p1, p2, cv2.FM_RANSAC)
-    p1, p2 = p1[mask.ravel() == 1], p2[mask.ravel() == 1]
+    correct = mask.ravel() == 1
+    p1, p2 = p1[correct], p2[correct]
     print("correct matches:", len(p1))
 
     # Epipolar lines: a point in image 1 must lie on a line in image 2.
@@ -104,11 +105,13 @@ for i in range(len(paths) - 1):
     # 5. E gives 2 possible rotations and 2 possible directions of t, so 4 poses.
     #    The correct one puts the most points in front of both cameras.
     R1, R2, t = cv2.decomposeEssentialMat(E)
-    best = 0
-    for R, t_ in [(R1, t), (R1, -t), (R2, t), (R2, -t)]:
-        points, in_front = triangulate(p1, p2, K, R, t_.ravel())
-        if in_front.sum() > best:
-            best, best_points, best_in_front = in_front.sum(), points, in_front
+    t = t.ravel()
+    best_count = -1
+    for R, t_option in [(R1, t), (R1, -t), (R2, t), (R2, -t)]:
+        points, in_front = triangulate(p1, p2, K, R, t_option)
+        if in_front.sum() > best_count:
+            best_count = in_front.sum()
+            best_points, best_in_front = points, in_front
     points, p1 = best_points[best_in_front], p1[best_in_front]
 
     # Throw away far-away outliers (more than 3x the median distance).
@@ -119,11 +122,10 @@ for i in range(len(paths) - 1):
 
     # 6. Visualize: reconstructed points on image 1, colored by depth (blue = near, red = far).
     depth = points[:, 2]
-    shade = np.uint8(255 * (depth - depth.min()) / (depth.max() - depth.min()))
-    shade_colors = cv2.applyColorMap(shade.reshape(-1, 1), cv2.COLORMAP_JET).reshape(-1, 3)
     vis = img1.copy()
-    for (x, y), color in zip(p1, shade_colors):
-        cv2.circle(vis, (int(x), int(y)), 4, color.tolist(), -1)
+    for (x, y), z in zip(p1, depth):
+        v = int(255 * (z - depth.min()) / (depth.max() - depth.min()))  # 0 = nearest, 255 = farthest
+        cv2.circle(vis, (int(x), int(y)), 4, (255 - v, 0, v), -1)        # BGR color
     show(f"{i}_depth", vis)
 
     # 7. Color each point with its pixel from image 1 and save.

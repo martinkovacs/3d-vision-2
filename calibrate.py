@@ -16,9 +16,9 @@ def load(path):
     return cv2.resize(img, (WIDTH, int(h * WIDTH / w)))
 
 
-# 3D positions of the corners on the flat board: (0,0,0), (1,0,0), (2,0,0), ...
-board = np.zeros((CORNERS[0] * CORNERS[1], 3), np.float32)
-board[:, :2] = np.mgrid[0:CORNERS[0], 0:CORNERS[1]].T.reshape(-1, 2)
+# 3D positions of the corners on the flat board (z = 0), row by row:
+# (0,0,0), (1,0,0), (2,0,0), ..., (0,1,0), (1,1,0), ...
+board = np.float32([[x, y, 0] for y in range(CORNERS[1]) for x in range(CORNERS[0])])
 
 points_3d = []  # board corners, once per image
 points_2d = []  # where those corners are in each image
