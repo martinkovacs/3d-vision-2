@@ -27,13 +27,19 @@ def show(name, img):
     cv2.destroyAllWindows()
 
 
-def triangulate(p1, p2, K, R, t):
+def triangulate(pixels1, pixels2, K, R, t):
     """Mid-point method: shoot a ray from each camera through its pixel,
-    find where the two rays come closest, and return the middle point."""
-    K_inv = np.linalg.inv(K)
-    center2 = -R.T @ t   # camera 2 position (camera 1 is at 0,0,0)
+    find where the two rays come closest, and return the middle point.
+
+    pixels1, pixels2: matching pixel positions in image 1 and image 2
+    K: camera matrix from calibration (focal length + image center)
+    R: rotation of camera 2 compared to camera 1
+    t: direction camera 2 moved compared to camera 1 (length 1)
+    """
+    K_inv = np.linalg.inv(K)   # turns a pixel into a direction
+    center2 = -R.T @ t         # camera 2 position (camera 1 is at 0,0,0)
     points, in_front = [], []
-    for (x1, y1), (x2, y2) in zip(p1, p2):
+    for (x1, y1), (x2, y2) in zip(pixels1, pixels2):
         ray1 = K_inv @ [x1, y1, 1]          # pixel -> direction from camera 1
         ray2 = R.T @ K_inv @ [x2, y2, 1]    # pixel -> direction from camera 2
 
