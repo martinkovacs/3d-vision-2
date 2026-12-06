@@ -5,7 +5,7 @@
   margin: 18mm 17mm 20mm 17mm;
   @bottom-center {
     content: counter(page);
-    font-family: "Noto Sans", sans-serif;
+    font-family: "Inter", "Noto Sans", sans-serif;
     font-size: 9pt;
     color: #94a3b8;
   }
@@ -20,7 +20,7 @@
 }
 
 body {
-  font-family: "Noto Sans", "Inter", "Segoe UI", sans-serif;
+  font-family: "Inter", "Noto Sans", sans-serif;
   font-size: 10.5pt;
   line-height: 1.6;
   color: var(--text);
