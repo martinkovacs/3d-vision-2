@@ -1,0 +1,131 @@
+# Two-view 3D reconstruction.
+# Run: python reconstruct.py   ->  one colored point cloud (.ply) per image pair
+#
+# For each pair of neighboring images (1-2, 2-3, ...):
+#   undistort -> SIFT features -> match -> fundamental matrix F
+#   -> essential matrix E -> camera pose (R, t) -> mid-point triangulation -> PLY
+
+import glob
+import os
+import cv2
+import numpy as np
+
+FOLDER = "images/mug"   # photos of one object, in order (sorted by file name)
+WIDTH = 1000            # must be the same as in calibrate.py
+
+
+def load(path):
+    img = cv2.imread(path)
+    h, w = img.shape[:2]
+    return cv2.resize(img, (WIDTH, int(h * WIDTH / w)))
+
+
+def show(name, img):
+    cv2.imwrite(f"output/{name}.jpg", img)
+    cv2.imshow(name, img)
+    cv2.waitKey(0)
+    cv2.destroyAllWindows()
+
+
+def triangulate(p1, p2, K, R, t):
+    """Mid-point method: one ray from each camera, return the middle of the
+    shortest segment between the two rays."""
+    K_inv = np.linalg.inv(K)
+    c1 = np.zeros(3)     # camera 1 is at the origin
+    c2 = -R.T @ t        # camera 2 center
+    points, in_front = [], []
+    for (x1, y1), (x2, y2) in zip(p1, p2):
+        d1 = K_inv @ [x1, y1, 1]          # ray direction from camera 1
+        d2 = R.T @ K_inv @ [x2, y2, 1]    # ray direction from camera 2
+        # Find s, u so that c1 + s*d1 is as close as possible to c2 + u*d2.
+        A = np.column_stack([d1, -d2])
+        s, u = np.linalg.lstsq(A, c2 - c1, rcond=None)[0]
+        points.append(((c1 + s * d1) + (c2 + u * d2)) / 2)
+        in_front.append(s > 0 and u > 0)  # point is in front of both cameras
+    return np.array(points), np.array(in_front)
+
+
+def save_ply(path, points, colors):
+    with open(path, "w") as f:
+        f.write("ply\nformat ascii 1.0\n")
+        f.write(f"element vertex {len(points)}\n")
+        f.write("property float x\nproperty float y\nproperty float z\n")
+        f.write("property uchar red\nproperty uchar green\nproperty uchar blue\n")
+        f.write("end_header\n")
+        for (x, y, z), (b, g, r) in zip(points, colors):
+            f.write(f"{x} {y} {z} {r} {g} {b}\n")
+
+
+os.makedirs("output", exist_ok=True)
+calibration = np.load("calibration.npz")
+K, dist = calibration["K"], calibration["dist"]
+paths = sorted(glob.glob(FOLDER + "/*"))
+
+for i in range(len(paths) - 1):
+    print("\nPair", paths[i], paths[i + 1])
+
+    # 1. Undistort
+    img1 = cv2.undistort(load(paths[i]), K, dist)
+    img2 = cv2.undistort(load(paths[i + 1]), K, dist)
+
+    # 2. Features: SIFT finds distinctive points and describes each one.
+    sift = cv2.SIFT_create()
+    kp1, desc1 = sift.detectAndCompute(img1, None)
+    kp2, desc2 = sift.detectAndCompute(img2, None)
+    show(f"{i}_keypoints", cv2.drawKeypoints(img1, kp1, None))
+
+    # Match: for every point keep the closest descriptor in the other image,
+    # but only if it is clearly better than the 2nd closest (ratio test).
+    matches = cv2.BFMatcher().knnMatch(desc1, desc2, k=2)
+    good = [m for m, n in matches if m.distance < 0.75 * n.distance]
+    print("matches:", len(good))
+    show(f"{i}_matches", cv2.drawMatches(img1, kp1, img2, kp2, good[:100], None))
+
+    p1 = np.float32([kp1[m.queryIdx].pt for m in good])
+    p2 = np.float32([kp2[m.trainIdx].pt for m in good])
+
+    # 3. Fundamental matrix. RANSAC also tells which matches are wrong.
+    F, mask = cv2.findFundamentalMat(p1, p2, cv2.FM_RANSAC)
+    p1, p2 = p1[mask.ravel() == 1], p2[mask.ravel() == 1]
+    print("correct matches:", len(p1))
+
+    # Epipolar lines: a point in image 1 must lie on a line in image 2.
+    lines = cv2.computeCorrespondEpilines(p1[:20], 1, F).reshape(-1, 3)
+    vis = img2.copy()
+    for (a, b, c), (x, y) in zip(lines, p2[:20]):
+        # line: a*x + b*y + c = 0, drawn from the left edge to the right edge
+        cv2.line(vis, (0, int(-c / b)), (WIDTH, int(-(c + a * WIDTH) / b)), (0, 255, 0), 1)
+        cv2.circle(vis, (int(x), int(y)), 5, (0, 0, 255), -1)
+    show(f"{i}_epipolar_lines", vis)
+
+    # 4. Essential matrix = fundamental matrix without the camera's K.
+    E = K.T @ F @ K
+
+    # 5. E gives 2 possible rotations and 2 possible directions of t, so 4 poses.
+    #    The correct one puts the most points in front of both cameras.
+    R1, R2, t = cv2.decomposeEssentialMat(E)
+    best = 0
+    for R, t_ in [(R1, t), (R1, -t), (R2, t), (R2, -t)]:
+        points, in_front = triangulate(p1, p2, K, R, t_.ravel())
+        if in_front.sum() > best:
+            best, best_points, best_in_front = in_front.sum(), points, in_front
+    points, p1 = best_points[best_in_front], p1[best_in_front]
+
+    # Throw away far-away outliers (more than 3x the median distance).
+    distance = np.linalg.norm(points, axis=1)
+    keep = distance < 3 * np.median(distance)
+    points, p1 = points[keep], p1[keep]
+    print("3D points:", len(points))
+
+    # 6. Visualize: reconstructed points on image 1, colored by depth (blue = near, red = far).
+    depth = points[:, 2]
+    shade = np.uint8(255 * (depth - depth.min()) / (depth.max() - depth.min()))
+    shade_colors = cv2.applyColorMap(shade.reshape(-1, 1), cv2.COLORMAP_JET).reshape(-1, 3)
+    vis = img1.copy()
+    for (x, y), color in zip(p1, shade_colors):
+        cv2.circle(vis, (int(x), int(y)), 4, color.tolist(), -1)
+    show(f"{i}_depth", vis)
+
+    # 7. Color each point with its pixel from image 1 and save.
+    colors = [img1[int(y), int(x)] for x, y in p1]
+    save_ply(f"output/cloud_{i}.ply", points, colors)
