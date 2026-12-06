@@ -1,0 +1,170 @@
+/* Obsidian-like style for the HTML/PDF export of EXPLANATION.md */
+
+@page {
+  size: A4;
+  margin: 18mm 17mm 20mm 17mm;
+  @bottom-center {
+    content: counter(page);
+    font-family: "Inter", "Noto Sans", sans-serif;
+    font-size: 9pt;
+    color: #94a3b8;
+  }
+}
+
+:root {
+  --text: #222831;
+  --muted: #5c6370;
+  --accent: #7c3aed;
+  --border: #e5e7eb;
+  --code-bg: #f6f6f7;
+}
+
+body {
+  font-family: "Inter", "Noto Sans", sans-serif;
+  font-size: 12pt;
+  line-height: 1.6;
+  color: var(--text);
+  max-width: 800px;
+  margin: 0 auto;
+  padding: 0;
+}
+
+/* Headings */
+h1, h2, h3 { line-height: 1.25; font-weight: 700; color: #111827; }
+h1 {
+  font-size: 22pt;
+  margin: 0 0 4pt;
+  letter-spacing: -0.3px;
+}
+h2 {
+  font-size: 16pt;
+  margin: 26pt 0 8pt;
+  padding-bottom: 4pt;
+  border-bottom: 1px solid var(--border);
+  break-after: avoid;
+}
+h3 {
+  font-size: 14pt;
+  margin: 18pt 0 6pt;
+  color: var(--accent);
+  break-after: avoid;
+}
+p { margin: 0 0 8pt; }
+strong { color: #111827; }
+a { color: var(--accent); text-decoration: none; }
+hr { border: none; border-top: 1px solid var(--border); margin: 18pt 0; }
+
+ul, ol { margin: 0 0 8pt; padding-left: 18pt; }
+li { margin: 2pt 0; }
+li > p { margin: 0; }
+
+/* Code */
+code {
+  font-family: "Cascadia Mono", "Noto Sans Mono", monospace;
+  font-size: 0.88em;
+  background: var(--code-bg);
+  color: #c7254e;
+  padding: 1px 4px;
+  border-radius: 4px;
+}
+pre {
+  background: var(--code-bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 9pt 11pt;
+  margin: 0 0 10pt;
+  break-inside: avoid;
+  white-space: pre-wrap;
+}
+pre code {
+  background: none;
+  color: #383a42;
+  padding: 0;
+  font-size: 10pt;
+  line-height: 1.5;
+}
+div.sourceCode { margin: 0; }
+/* syntax colors (One Light, like Obsidian's default theme) */
+code span.kw, code span.cf, code span.im { color: #a626a4; }
+code span.st, code span.ss { color: #50a14f; }
+code span.co { color: #a0a1a7; font-style: italic; }
+code span.dv, code span.fl, code span.cn { color: #986801; }
+code span.bu, code span.fu { color: #4078f2; }
+code span.op { color: #383a42; }
+code span.va { color: #e45649; }
+code span.ex { color: #c18401; }
+code span a { color: inherit; }
+
+/* Tables */
+table {
+  border-collapse: collapse;
+  width: 100%;
+  margin: 4pt 0 12pt;
+  font-size: 12pt;
+  break-inside: avoid;
+}
+th {
+  background: #f3f4f6;
+  text-align: left;
+  font-weight: 600;
+}
+th, td {
+  border: 1px solid var(--border);
+  padding: 5pt 8pt;
+  vertical-align: top;
+}
+
+/* Images */
+p:has(> img) { text-align: center; }
+img { max-width: 100%; margin: 6pt auto; }
+
+/* Callouts: > [!NOTE], [!TIP], [!IMPORTANT], [!WARNING] */
+div.note, div.tip, div.important, div.warning, div.caution {
+  border-radius: 6px;
+  padding: 8pt 12pt 4pt;
+  margin: 8pt 0 12pt;
+  border-left: 4px solid;
+  break-inside: avoid;
+}
+div.title p {
+  font-weight: 700;
+  margin: 0 0 3pt;
+  font-size: 10pt;
+  letter-spacing: 0.2px;
+}
+div.note      { background: #eff6ff; border-color: #3b82f6; }
+div.note      div.title p { color: #2563eb; }
+div.tip       { background: #ecfdf5; border-color: #10b981; }
+div.tip       div.title p { color: #059669; }
+div.important { background: #f5f3ff; border-color: #8b5cf6; }
+div.important div.title p { color: #7c3aed; }
+div.warning   { background: #fff7ed; border-color: #f97316; }
+div.warning   div.title p { color: #ea580c; }
+
+/* Rename the callout titles */
+div.note div.title p, div.tip div.title p,
+div.important div.title p, div.warning div.title p { font-size: 0; }
+div.note      div.title p::before { content: "In short"; font-size: 10pt; }
+div.tip       div.title p::before { content: "Remember"; font-size: 10pt; }
+div.important div.title p::before { content: "If the teacher asks"; font-size: 10pt; }
+div.warning   div.title p::before { content: "Watch out"; font-size: 10pt; }
+
+div.important p strong:first-child { color: #4c1d95; }
+
+/* Page breaks: <div class="pagebreak"></div> */
+.pagebreak { break-before: page; }
+
+/* Plain quotes (the 2-minute summary) */
+blockquote {
+  margin: 8pt 0 12pt;
+  padding: 8pt 14pt;
+  border-left: 4px solid var(--accent);
+  background: #faf9fe;
+  border-radius: 6px;
+  color: #374151;
+  font-style: italic;
+}
+blockquote p:last-child { margin-bottom: 0; }
+
+/* Subtitle line under the title */
+h1 + p em { color: var(--muted); font-size: 12pt; }

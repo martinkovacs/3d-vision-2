@@ -34,6 +34,9 @@ Use the same camera settings for all photos: same lens, no zoom, same orientatio
 
 ## Rebuilding the PDF
 
+The PDF uses the Obsidian-like stylesheet in `docs/style.css` (needs pandoc and WeasyPrint):
+
 ```
-pandoc EXPLANATION.md -o EXPLANATION.pdf --pdf-engine=xelatex -V mainfont="DejaVu Serif" -V monofont="DejaVu Sans Mono"
+pandoc EXPLANATION.md -f gfm -s --embed-resources --css docs/style.css --metadata pagetitle="3D Reconstruction" -o explanation.html
+weasyprint explanation.html EXPLANATION.pdf
 ```
