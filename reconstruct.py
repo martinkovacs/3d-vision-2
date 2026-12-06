@@ -45,7 +45,8 @@ def triangulate(pixels1, pixels2, K, R, t):
 
         # We want  s * ray1 = center2 + u * ray2   (3 equations, 2 unknowns).
         # The rays don't meet exactly, so least squares finds the closest s, u.
-        s, u = np.linalg.lstsq(np.column_stack([ray1, -ray2]), center2, rcond=None)[0]
+        A = np.column_stack([ray1, -ray2])   # the two rays as columns
+        s, u = np.linalg.lstsq(A, center2, rcond=None)[0]
 
         closest1 = s * ray1              # closest point on ray 1
         closest2 = center2 + u * ray2    # closest point on ray 2

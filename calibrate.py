@@ -42,5 +42,6 @@ print("K =\n", K)
 np.savez("calibration.npz", K=K, dist=dist)
 
 # Show the effect of undistortion on the last image.
-cv2.imshow("left: original, right: undistorted", np.hstack([img, cv2.undistort(img, K, dist)]))
+undistorted = cv2.undistort(img, K, dist)
+cv2.imshow("left: original, right: undistorted", np.hstack([img, undistorted]))
 cv2.waitKey(0)
