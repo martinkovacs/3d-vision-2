@@ -155,7 +155,7 @@ good = [m for m, n in matches if m.distance < 0.75 * n.distance]
 - **The ratio test:** keep the match only if the best is clearly better than the second best (`m.distance < 0.75 * n.distance`).
 - **Why the ratio test:** with repeating patterns (two similar windows), a spot has several look-alikes. If the best and second best are almost equally good, we can't tell which is right, so we drop it.
 
-The next two lines just turn the matches into two lists of pixel positions, `p1` and `p2`: row `i` of `p1` and row `i` of `p2` are the same spot.
+For the matches picture we draw every n-th match (`good[::n]`, about 100 in total), so the lines are spread over the whole image. The next two lines turn the matches into two lists of pixel positions, `p1` and `p2`: row `i` of `p1` and row `i` of `p2` are the same spot.
 
 > [!IMPORTANT]
 > **Why SIFT and not ORB (faster)?** SIFT is more accurate and more robust when the viewpoint changes. We only have a few photos, so speed doesn't matter, but every wrong match hurts.
@@ -167,7 +167,7 @@ The next two lines just turn the matches into two lists of pixel positions, `p1`
 ### Step 3: Fundamental matrix F
 
 ```python
-F, mask = cv2.findFundamentalMat(p1, p2, cv2.FM_RANSAC)
+F, mask = cv2.findFundamentalMat(p1, p2, cv2.USAC_MAGSAC)
 correct = mask.ravel() == 1
 p1, p2 = p1[correct], p2[correct]
 ```
@@ -181,7 +181,8 @@ As a formula: for every correct match, `x₂ᵀ · F · x₁ = 0`. That's just "
 **How it's computed.**
 
 - Each match gives one equation about the 9 numbers in `F`. With 8 matches you can solve for `F`: the **8-point algorithm** from the practice notebook.
-- **RANSAC** (math idea 5) repeats this with random small groups of matches and keeps the `F` that the most matches agree with. "Agree" means the match lies within 3 pixels of its line.
+- **RANSAC** (math idea 5) repeats this with random small groups of matches and keeps the `F` that the most matches agree with. "Agree" means the match lies close to its line.
+- **`USAC_MAGSAC`** is OpenCV's improved RANSAC. It does the same thing, but it also notices when most matches lie on **one flat surface** (in our photos: the floor). In that case many different `F` matrices fit the floor almost equally well, and plain RANSAC (`cv2.FM_RANSAC`) often picked a wrong one, which made the reconstructed floor bend.
 
 **What the lines do.**
 
@@ -191,10 +192,12 @@ As a formula: for every correct match, `x₂ᵀ · F · x₁ = 0`. That's just "
 
 **Why:** we need `F` to get `E` and the camera pose, and RANSAC gives us a clean set of correct matches. A wrong match would create a 3D point in a random place.
 
-**The epipolar line picture:** we draw the lines of the first 20 points into photo 2. If the red dots (real matches) lie on the green lines, `F` is correct. A line `a·x + b·y + c = 0` is drawn from its point at the left edge (`x = 0`) to its point at the right edge (`x = WIDTH`). That's what `y_left` and `y_right` compute.
+**The epipolar line picture:** we draw the lines of every n-th match (`p1[::step]`, about 20 in total) into photo 2, so they are spread over the image. If the red dots (real matches) lie on the green lines, `F` is correct. A line `a·x + b·y + c = 0` is drawn from its point at the left edge (`x = 0`) to its point at the right edge (`x = WIDTH`). That's what `y_left` and `y_right` compute.
 
 > [!IMPORTANT]
 > **Why RANSAC and not the plain 8-point algorithm on all matches (simpler)?** The plain version tries to fit *all* matches a little. Even after the ratio test, 10–30% of matches are wrong, and they would pull `F` far off. RANSAC ignores them instead of averaging them in.
+>
+> **Why `USAC_MAGSAC` and not the plain `cv2.FM_RANSAC`?** I tried both on my photos. Most of each photo is the flat carpet, and with plain RANSAC the floor came out bent in most pairs (because a wrong `F` fits a flat surface almost as well as the right one). With `USAC_MAGSAC` the floor came out flat in 14 of 15 pairs. It's the same idea, just a better version of RANSAC.
 >
 > **Couldn't you compute `E` directly, since you know `K`?** Yes, `cv2.findEssentialMat` would even be a bit more stable. But the task explicitly asks for the fundamental matrix.
 

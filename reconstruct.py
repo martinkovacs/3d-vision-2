@@ -10,8 +10,9 @@ import os
 import cv2
 import numpy as np
 
-FOLDER = "images/mug"   # photos of one object, in order (sorted by file name)
-WIDTH = 1000            # must be the same as in calibrate.py
+FOLDER = "images/santa"                    # photos of one object, in order (sorted by file name)
+OUT = "output/" + os.path.basename(FOLDER)  # results go to output/<object name>
+WIDTH = 1000                               # must be the same as in calibrate.py
 
 
 def load(path):
@@ -21,7 +22,7 @@ def load(path):
 
 
 def show(name, img):
-    cv2.imwrite(f"output/{name}.jpg", img)
+    cv2.imwrite(f"{OUT}/{name}.jpg", img)
     cv2.imshow(name, img)
     cv2.waitKey(0)
     cv2.destroyAllWindows()
@@ -66,7 +67,7 @@ def save_ply(path, points, colors):
             f.write(f"{x} {y} {z} {r} {g} {b}\n")
 
 
-os.makedirs("output", exist_ok=True)
+os.makedirs(OUT, exist_ok=True)
 calibration = np.load("calibration.npz")
 K, dist = calibration["K"], calibration["dist"]
 paths = sorted(glob.glob(FOLDER + "/*"))
@@ -90,22 +91,29 @@ for i in range(len(paths) - 1):
     matches = cv2.BFMatcher().knnMatch(desc1, desc2, k=2)
     good = [m for m, n in matches if m.distance < 0.75 * n.distance]
     print("matches:", len(good))
-    show(f"{i}_matches", cv2.drawMatches(img1, kp1, img2, kp2, good[:100], None))
+    # Draw every n-th match (about 100), so they are spread over the whole image.
+    some = good[::max(1, len(good) // 100)]
+    show(f"{i}_matches", cv2.drawMatches(img1, kp1, img2, kp2, some, None,
+                                         flags=cv2.DrawMatchesFlags_NOT_DRAW_SINGLE_POINTS))
 
     p1 = np.float32([kp1[m.queryIdx].pt for m in good])
     p2 = np.float32([kp2[m.trainIdx].pt for m in good])
 
     # ---------- 3. Fundamental matrix ----------
-    # RANSAC finds F and tells which matches are wrong.
-    F, mask = cv2.findFundamentalMat(p1, p2, cv2.FM_RANSAC)
+    # RANSAC finds F and tells which matches are wrong. USAC_MAGSAC is an
+    # improved RANSAC that also handles scenes where most points lie on one
+    # plane (here: the floor), where plain RANSAC often picks a wrong F.
+    F, mask = cv2.findFundamentalMat(p1, p2, cv2.USAC_MAGSAC)
     correct = mask.ravel() == 1
     p1, p2 = p1[correct], p2[correct]
     print("correct matches:", len(p1))
 
     # Epipolar lines: a point in image 1 must lie on a line in image 2.
-    lines = cv2.computeCorrespondEpilines(p1[:20], 1, F).reshape(-1, 3)
+    # Use every n-th match (about 20), so the lines are spread over the image.
+    step = max(1, len(p1) // 20)
+    lines = cv2.computeCorrespondEpilines(p1[::step], 1, F).reshape(-1, 3)
     vis = img2.copy()
-    for (a, b, c), (x, y) in zip(lines, p2[:20]):
+    for (a, b, c), (x, y) in zip(lines, p2[::step]):
         y_left = int(-c / b)                    # line a*x + b*y + c = 0 at x = 0
         y_right = int(-(c + a * WIDTH) / b)     # ... and at x = WIDTH
         cv2.line(vis, (0, y_left), (WIDTH, y_right), (0, 255, 0), 1)
@@ -143,4 +151,4 @@ for i in range(len(paths) - 1):
 
     # Color each point with its pixel from image 1 and save.
     colors = [img1[int(y), int(x)] for x, y in p1]
-    save_ply(f"output/cloud_{i}.ply", points, colors)
+    save_ply(f"{OUT}/cloud_{i}.ply", points, colors)
