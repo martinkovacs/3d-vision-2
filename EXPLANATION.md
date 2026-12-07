@@ -155,7 +155,7 @@ good = [m for m, n in matches if m.distance < 0.75 * n.distance]
 - **The ratio test:** keep the match only if the best is clearly better than the second best (`m.distance < 0.75 * n.distance`).
 - **Why the ratio test:** with repeating patterns (two similar windows), a spot has several look-alikes. If the best and second best are almost equally good, we can't tell which is right, so we drop it.
 
-The next two lines just turn the matches into two lists of pixel positions, `p1` and `p2`: row `i` of `p1` and row `i` of `p2` are the same spot.
+For the matches picture we draw every n-th match (`good[::n]`, about 100 in total), so the lines are spread over the whole image. The next two lines turn the matches into two lists of pixel positions, `p1` and `p2`: row `i` of `p1` and row `i` of `p2` are the same spot.
 
 > [!IMPORTANT]
 > **Why SIFT and not ORB (faster)?** SIFT is more accurate and more robust when the viewpoint changes. We only have a few photos, so speed doesn't matter, but every wrong match hurts.
@@ -181,7 +181,8 @@ As a formula: for every correct match, `x₂ᵀ · F · x₁ = 0`. That's just "
 **How it's computed.**
 
 - Each match gives one equation about the 9 numbers in `F`. With 8 matches you can solve for `F`: the **8-point algorithm** from the practice notebook.
-- **RANSAC** (math idea 5) repeats this with random small groups of matches and keeps the `F` that the most matches agree with. "Agree" means the match lies within 3 pixels of its line.
+- **RANSAC** (math idea 5) repeats this with random small groups of matches and keeps the `F` that the most matches agree with. "Agree" means the match lies close to its line.
+- **Why there is a board behind each object in my photos:** if almost all matches lie on **one flat surface** (like the floor), many different `F` matrices fit them almost equally well, and RANSAC can pick a wrong one. The camera pose is then wrong, and the reconstructed floor comes out bent. The board standing behind the object adds a second surface at an angle, which makes the right `F` stand out.
 
 **What the lines do.**
 
@@ -191,10 +192,14 @@ As a formula: for every correct match, `x₂ᵀ · F · x₁ = 0`. That's just "
 
 **Why:** we need `F` to get `E` and the camera pose, and RANSAC gives us a clean set of correct matches. A wrong match would create a 3D point in a random place.
 
-**The epipolar line picture:** we draw the lines of the first 20 points into photo 2. If the red dots (real matches) lie on the green lines, `F` is correct. A line `a·x + b·y + c = 0` is drawn from its point at the left edge (`x = 0`) to its point at the right edge (`x = WIDTH`). That's what `y_left` and `y_right` compute.
+**The epipolar line picture:** we draw the lines of every n-th match (`p1[::step]`, about 20 in total) into photo 2, so they are spread over the image. If the red dots (real matches) lie on the green lines, `F` is correct. A line `a·x + b·y + c = 0` is drawn from its point at the left edge (`x = 0`) to its point at the right edge (`x = WIDTH`). That's what `y_left` and `y_right` compute.
 
 > [!IMPORTANT]
 > **Why RANSAC and not the plain 8-point algorithm on all matches (simpler)?** The plain version tries to fit *all* matches a little. Even after the ratio test, 10–30% of matches are wrong, and they would pull `F` far off. RANSAC ignores them instead of averaging them in.
+>
+> **Why do some image pairs give a bent floor?** In my first photos the scene was almost only the flat carpet. For points on one plane, `F` is not uniquely determined, so RANSAC often picked a wrong `F`, and the floor came out bent in 13 of 15 pairs. I reshot the objects with a board standing behind them, which adds a second surface. Now 11 of 20 pairs are correct, and every object has at least two good pairs. The failed pairs are easy to spot: the floor is folded, and usually the object is missing.
+>
+> **How do you know which pairs are good?** In a correct cloud the floor is flat and the object stands on it. I checked this by looking at the point clouds from the side (and by measuring how far the floor points are from a flat plane).
 >
 > **Couldn't you compute `E` directly, since you know `K`?** Yes, `cv2.findEssentialMat` would even be a bit more stable. But the task explicitly asks for the fundamental matrix.
 
@@ -360,7 +365,7 @@ Adjust all camera poses and all 3D points together to make the reprojection erro
 
 **When does it fail?**
 
-- A flat scene (like a poster): `F` can't be determined from points that all lie on one plane.
+- A flat scene (like a poster, or a small object on a big floor): `F` can't be determined reliably from points that (almost) all lie on one plane.
 - Objects without texture (plain white): no features to match.
 - Too little movement between photos: the rays are almost parallel, so depth is very inaccurate.
 - Too much movement: the photos look too different to match.
