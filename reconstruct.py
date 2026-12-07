@@ -100,10 +100,8 @@ for i in range(len(paths) - 1):
     p2 = np.float32([kp2[m.trainIdx].pt for m in good])
 
     # ---------- 3. Fundamental matrix ----------
-    # RANSAC finds F and tells which matches are wrong. USAC_MAGSAC is an
-    # improved RANSAC that also handles scenes where most points lie on one
-    # plane (here: the floor), where plain RANSAC often picks a wrong F.
-    F, mask = cv2.findFundamentalMat(p1, p2, cv2.USAC_MAGSAC)
+    # RANSAC finds F and tells which matches are wrong.
+    F, mask = cv2.findFundamentalMat(p1, p2, cv2.FM_RANSAC)
     correct = mask.ravel() == 1
     p1, p2 = p1[correct], p2[correct]
     print("correct matches:", len(p1))

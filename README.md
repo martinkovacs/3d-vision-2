@@ -1,7 +1,7 @@
 # 3D reconstruction from photos
 
 Camera calibration and two-view 3D reconstruction with OpenCV and NumPy:
-SIFT matching, fundamental matrix (RANSAC / MAGSAC), essential matrix decomposition,
+SIFT matching, fundamental matrix (RANSAC), essential matrix decomposition,
 mid-point triangulation and colored PLY output.
 
 A step-by-step explanation of the code (what, why and how, including the math)
@@ -31,6 +31,18 @@ Open the `.ply` files in MeshLab or CloudCompare.
 
 Use the same camera settings for all photos: same lens, no zoom, same orientation
 (portrait or landscape).
+
+## Results
+
+Each pair of neighbouring photos gives its own point cloud (`output/<object>/cloud_<i>.ply`,
+`cloud_0` = photos 1–2, `cloud_1` = photos 2–3, ...). Some pairs fail (the floor comes out folded,
+because most matches lie on the flat floor). The good pairs:
+
+| Object | Photos | Good clouds (flat floor, object visible) | Best |
+|---|---|---|---|
+| Santa | 6 | `cloud_1`, `cloud_2`, `cloud_3` | `cloud_1` |
+| Globe | 7 | `cloud_3`, `cloud_5` | `cloud_5` |
+| Box | 10 | `cloud_1`, `cloud_3`, `cloud_4`, `cloud_6`, `cloud_7`, `cloud_8` | `cloud_4` |
 
 ## Rebuilding the PDF
 
